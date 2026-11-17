@@ -28,6 +28,7 @@ use Eccube\Application\ApplicationTrait;
 use Eccube\Common\Constant;
 use Eccube\Doctrine\ORM\Mapping\Driver\YamlDriver;
 use Eccube\EventListener\TransactionListener;
+use Eccube\Util\Str;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Request;
@@ -295,7 +296,7 @@ class Application extends ApplicationTrait
     {
         $authMagic = isset($this['config']['auth_magic']) ? (string) $this['config']['auth_magic'] : '';
         if ($authMagic === '') {
-            return \Eccube\Util\Str::random(64);
+            return Str::random(64);
         }
 
         return hash_hmac('sha256', 'uri_signer.secret', $authMagic);

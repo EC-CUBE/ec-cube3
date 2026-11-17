@@ -30,11 +30,28 @@ class FragmentUriSignerTest extends AbstractWebTestCase
         $this->assertNotEquals($this->getSilexDefaultSecret(), $this->app['uri_signer.secret']);
     }
 
-    public function testSecretIsDerivedFromAuthMagic()
+    public function testSecretIsRandomWhenAuthMagicIsEmpty()
     {
-        $expected = hash_hmac('sha256', 'uri_signer.secret', $this->app['config']['auth_magic']);
-        $this->assertEquals($expected, $this->app['uri_signer.secret']);
-        $this->assertNotEquals($this->app['config']['auth_magic'], $this->app['uri_signer.secret']);
+        $method = new \ReflectionMethod($this->app, 'getUriSignerSecret');
+        $method->setAccessible(true);
+
+        // Application はテスト間で共有されるため, 検証後に必ず元へ戻す
+        $config = $this->app['config'];
+        $emptyConfig = $config;
+        $emptyConfig['auth_magic'] = '';
+        $this->app['config'] = $emptyConfig;
+        try {
+            $secret1 = $method->invoke($this->app);
+            $secret2 = $method->invoke($this->app);
+        } catch (\Exception $e) {
+            $this->app['config'] = $config;
+            throw $e;
+        }
+        $this->app['config'] = $config;
+
+        $this->assertSame(64, strlen($secret1));
+        $this->assertNotEquals($this->getSilexDefaultSecret(), $secret1);
+        $this->assertNotEquals($secret1, $secret2);
     }
 
     public function testFragmentWithoutSignatureIsDenied()
