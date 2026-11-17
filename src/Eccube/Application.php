@@ -139,7 +139,10 @@ class Application extends ApplicationTrait
         $this->register(new \Silex\Provider\HttpCacheServiceProvider(), array(
             'http_cache.cache_dir' => __DIR__.'/../../app/cache/http/',
         ));
-        $this->register(new \Silex\Provider\HttpFragmentServiceProvider());
+        $this->register(new \Silex\Provider\HttpFragmentServiceProvider(), array(
+            // Silex の既定値は設置パスから決まり推測できるため, インストールごとの秘密値から導出する
+            'uri_signer.secret' => $this->getUriSignerSecret(),
+        ));
         $this->register(new \Silex\Provider\UrlGeneratorServiceProvider());
         $this->register(new \Silex\Provider\FormServiceProvider());
         $this->register(new \Silex\Provider\SerializerServiceProvider());
@@ -279,6 +282,23 @@ class Application extends ApplicationTrait
             ini_set('session.save_handler', $options['save_handler']);
             ini_set('session.save_path', $options['save_path']);
         }
+    }
+
+    /**
+     * URI 署名(/_fragment)に使用する鍵を返す.
+     *
+     * auth_magic から導出する. auth_magic が未設定の場合は, リクエストごとの乱数とする.
+     *
+     * @return string
+     */
+    protected function getUriSignerSecret()
+    {
+        $authMagic = isset($this['config']['auth_magic']) ? (string) $this['config']['auth_magic'] : '';
+        if ($authMagic === '') {
+            return \Eccube\Util\Str::random(64);
+        }
+
+        return hash_hmac('sha256', 'uri_signer.secret', $authMagic);
     }
 
     public function initRendering()
