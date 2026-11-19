@@ -113,7 +113,7 @@ class FragmentUriSignerTest extends AbstractWebTestCase
         $method = new \ReflectionMethod($this->app, 'getUriSignerSecret');
         $method->setAccessible(true);
 
-        // Application はテスト間で共有されるため, 検証後に必ず元へ戻す
+        // 同じテスト内の後続の処理に影響しないよう, 検証後に元へ戻す
         $config = $this->app['config'];
         $this->app['config'] = array_merge($config, $overrides);
         try {
