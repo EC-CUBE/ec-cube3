@@ -288,18 +288,50 @@ class Application extends ApplicationTrait
     /**
      * URI 署名(/_fragment)に使用する鍵を返す.
      *
-     * auth_magic から導出する. auth_magic が未設定の場合は, リクエストごとの乱数とする.
+     * config.yml に uri_signer_secret があればその値を使用する.
+     * なければ auth_magic から導出する.
+     * auth_magic はパスワードハッシュ等にも使われ入れ替えが難しいため,
+     * auth_magic が第三者に知られている場合は uri_signer_secret を設定すること.
+     * どちらも未設定の場合は, リクエストごとの乱数とする.
      *
      * @return string
      */
     protected function getUriSignerSecret()
     {
-        $authMagic = isset($this['config']['auth_magic']) ? (string) $this['config']['auth_magic'] : '';
+        $secret = $this->getConfigSecret('uri_signer_secret');
+        if ($secret !== '') {
+            return $secret;
+        }
+
+        $authMagic = $this->getConfigSecret('auth_magic');
         if ($authMagic === '') {
             return Str::random(64);
         }
 
         return hash_hmac('sha256', 'uri_signer.secret', $authMagic);
+    }
+
+    /**
+     * 秘密値として使う設定値を返す. 未設定の場合は空文字を返す.
+     *
+     * config.yml にキーが無い場合は config.yml.dist の値がマージされるため,
+     * 置換されていないプレースホルダ(${AUTH_MAGIC} 等)も未設定として扱う.
+     *
+     * @param string $key
+     * @return string
+     */
+    private function getConfigSecret($key)
+    {
+        if (!isset($this['config'][$key]) || !is_scalar($this['config'][$key])) {
+            return '';
+        }
+
+        $value = (string) $this['config'][$key];
+        if (preg_match('/\A\$\{[^}]*\}\z/', $value)) {
+            return '';
+        }
+
+        return $value;
     }
 
     public function initRendering()
