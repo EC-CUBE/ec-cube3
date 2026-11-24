@@ -28,7 +28,7 @@ class Constant {
     /**
      * EC-CUBE VERSION.
      */
-    const VERSION = '3.0.18-p7';
+    const VERSION = '3.0.18-p8';
 
     /**
      * Enable value.
